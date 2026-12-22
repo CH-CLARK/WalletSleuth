@@ -1,88 +1,92 @@
-{% extends "base.html" %}
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style_wallet_cards.css') }}">
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en" {% if theme == 'light' %}data-theme="light"{% endif %}>
+<head>
+    <meta charset="UTF-8">
+    <title>Wallet cards</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='identify.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='wallet_cards.css') }}">
+</head>
+<body>
+{% set counts = namespace(desktop=0, browser=0) %}
+{% for m in metadata_list %}
+    {% if 'desktop_wallets' in m.source %}{% set counts.desktop = counts.desktop + 1 %}{% endif %}
+    {% if 'browser_wallets' in m.source %}{% set counts.browser = counts.browser + 1 %}{% endif %}
+{% endfor %}
+<div class="wc">
 
-{% block content %}
-<div class="main-container">
-    <h1>Wallet Cards</h1>
+    <header class="bar">
+        <span class="brand">Wallet cards</span>
+        <span class="version">{{ metadata_list | length }} wallets · {{ counts.desktop }} desktop · {{ counts.browser }} browser</span>
+    </header>
 
-    <!-- search abr -->
-    <input type="text" id="search-bar" placeholder="Search wallets by name, author, or description...">
-
-    <!-- card data -->
-    {% for metadata in metadata_list %}
-    <div class="wallet-card" 
-        data-search="{{ metadata.name | default('') }} {{ metadata.description | default('') }} {{ metadata.author | default([]) | join(', ') }} {{ metadata.source | default('') }}">
-
-        <h2>{{metadata.name}}</h2>
-
-        <p><span class="label">Wallet Type:</span>
-            {% if 'browser_wallets' in metadata.source %}
-                Browser Extension 🧩
-            {% elif 'desktop_wallets' in metadata.source %}
-                Desktop Wallet 💻
-            {% else %}
-                {{ metadata.source }}
-            {% endif %}
-        </p>
-        <p><span class="label">Script Source:</span> {{ metadata.source }}</p>
-        <p><span class="label">Description:</span> {{ metadata.description | default('No description provided.') }}</p>
-
-        <p><span class="label">Websites:</span>
-            {% if metadata.websites %}
-                {% for site in metadata.websites %}
-                    <a href="https://{{ site }}" target="_blank">{{ site }}</a>{% if not loop.last %}, {% endif %}
-                {% endfor %}
-            {% else %}
-                <em>Not available</em>
-            {% endif %}
-        </p>
-
-        <p><span class="label">Extension IDs:</span>
-            {% if metadata.ext_id %}
-                {% for k, v in metadata.ext_id.items() %}
-                    {{ k }}: {{ v }}{% if not loop.last %}, {% endif %}
-                {% endfor %}
-            {% else %}
-                <em>Not applicable for desktop wallets.</em>
-            {% endif %}
-        </p>
-
-        <p><span class="label">Author(s):</span> 
-            {% if metadata.author %}
-                {{ metadata.author | join(', ') }}
-            {% else %}
-                <em>Unknown</em>
-            {% endif %}
-        </p>
-
-        <!-- may need to change this in the future if 'tested versions' exceeeds 5+ seems silly to display all tested versions in a wallet card -->
-        <!-- <p><span class="label">Most Recent Tested Wallet Version(s):</span> 
-            {% if metadata.tested_versions %}
-                {{ metadata.tested_versions | join(', ') }}
-            {% else %}
-                <em>Unknown</em>
-            {% endif %}
-        </p> -->
-
-        <!-- <p><span class="label">Plugin Iteration:</span> {{ metadata['plugin-iteration'] }}</p> -->
-        <p><span class="label">Last Update:</span> {{ metadata['plugin-last-update'] }}</p>
+    <div class="wc-tools">
+        <input type="text" id="wcSearch" placeholder="Search by name, browser, extension ID or author" spellcheck="false">
+        <div class="seg small" id="wcFilter">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="desktop" aria-pressed="false">Desktop</button>
+            <button type="button" data-filter="browser" aria-pressed="false">Extension</button>
+        </div>
+        <span class="count" id="wcCount">{{ metadata_list | length }} of {{ metadata_list | length }}</span>
     </div>
-    {% endfor %}
+
+    <div class="wc-list" id="wcList">
+        {% for m in metadata_list %}
+        {% set kind = 'browser' if 'browser_wallets' in m.source else ('desktop' if 'desktop_wallets' in m.source else 'other') %}
+        <article class="card" data-kind="{{ kind }}"
+            data-search="{{ m.name | default('') }} {{ m.description | default('') }} {{ m.author | default([]) | join(' ') }} {{ m.supported_browsers | join(' ') }} {{ m.supported_os | join(' ') }} {% if m.ext_id %}{{ m.ext_id.values() | join(' ') }}{% endif %} {{ m.websites | default([]) | join(' ') }}">
+            <div class="card-head">
+                <h2>{{ m.name }}</h2>
+                <span class="tag">{{ 'Browser extension' if kind == 'browser' else 'Desktop wallet' if kind == 'desktop' else 'Other' }}</span>
+            </div>
+            <p class="desc">{{ m.description | default('No description provided.') }}</p>
+            <dl>
+                <dt>Platforms</dt><dd>{{ m.supported_os | join(', ') if m.supported_os else '—' }}</dd>
+                {% if kind == 'browser' %}
+                <dt>Browsers</dt><dd>{{ m.supported_browsers | join(', ') if m.supported_browsers else '—' }}</dd>
+                {% endif %}
+                <dt>Website</dt>
+                <dd class="mono">{% if m.websites %}{% for site in m.websites %}<a href="https://{{ site }}" target="_blank" rel="noopener noreferrer">{{ site }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}—{% endif %}</dd>
+                <dt>Author</dt><dd>{{ m.author | join(', ') if m.author else 'Unknown' }}</dd>
+                <dt>Updated</dt><dd>{{ m['plugin-last-update'] | default('—') }}</dd>
+                {% if m.ext_id %}
+                <dt>Extension IDs</dt>
+                <dd>{% for browser, ext in m.ext_id.items() %}<div class="ext"><span>{{ browser | capitalize }}</span><code>{{ ext }}</code></div>{% endfor %}</dd>
+                {% endif %}
+                <dt>Script</dt><dd class="mono muted">wallet_scripts\{{ m.source }}</dd>
+            </dl>
+        </article>
+        {% endfor %}
+        <p class="empty" id="wcEmpty" hidden>No wallets match that search.</p>
+    </div>
 </div>
 
-<!-- i figure if the js script is short there is no reason to put it in its own file... still had AI assit me with this JS though 🤖 -->
+<script src="{{ url_for('static', filename='link_guard.js') }}"></script>
 <script>
-    const searchInput = document.getElementById('search-bar');
-    const walletCards = document.querySelectorAll('.wallet-card');
+(function () {
+    const search = document.getElementById('wcSearch');
+    const cards = [...document.querySelectorAll('.card')];
+    const buttons = document.querySelectorAll('#wcFilter button');
+    let filter = 'all';
 
-    searchInput.addEventListener('input', function() {
-        const query = this.value.toLowerCase();
-        walletCards.forEach(card => {
-            const searchable = card.getAttribute('data-search').toLowerCase();
-            card.style.display = searchable.includes(query) ? '' : 'none';
+    function apply() {
+        const q = search.value.trim().toLowerCase();
+        let shown = 0;
+        cards.forEach((c) => {
+            const ok = (filter === 'all' || c.dataset.kind === filter) && (!q || c.dataset.search.toLowerCase().includes(q));
+            c.hidden = !ok;
+            if (ok) shown++;
         });
-    });
+        document.getElementById('wcCount').textContent = `${shown} of ${cards.length}`;
+        document.getElementById('wcEmpty').hidden = shown > 0;
+    }
+
+    search.addEventListener('input', apply);
+    buttons.forEach((b) => b.addEventListener('click', () => {
+        filter = b.dataset.filter;
+        buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        apply();
+    }));
+})();
 </script>
-{% endblock %}
+</body>
+</html>

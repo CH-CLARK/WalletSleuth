@@ -1,18 +1,20 @@
 # Wallet Sleuth
-Wallet Sleuth is a cryptocurrency discovery and triage tool, that aims to quickly identify user cryptocurrency addresses and transactions from a variety of popular wallet applications!
+Wallet Sleuth is a cryptocurrency discovery and triage tool designed to extract user-associated cryptocurrency artefacts (addresses, transactions, and extended public keys) from cryptocurrency wallets on a computer in a live environment or during dead-box analysis.
 
 ## Usage 👩🏻‍💻
-Wallet Sleuth can be used via a simple web-based user interface or a command line interface (CLI). Command line interface (CLI) instructions can be found further within this README.
+Wallet Sleuth can be used via a simple desktop viewer or a command line interface (CLI). Command line interface (CLI) instructions can be found further within this README.
 
-To start the web-based user interface, run "wallet_sleuth.py" or the packaged "wallet_sleuth.exe", and visit [127.0.0.1:5000](127.0.0.1:5000).
+To start the desktop viewer:
 
-<img src="docs/WS_GIF2.gif"/>
-
+```
+pip install -r requirements.txt
+python ws_identify.py
+```
 
 ### Identify 🔍
-Wallet Sleuth requires three inputs: User Directory, Output Directory and Wallet Selection.
+Wallet Sleuth requires three inputs: Source (This computer, or Image or folder), Output folder and Wallets.
 
-Any identified cryptocurrency addresses and transactions are immediatly displayed in the 'Output' tab directly within the 'Identify' page, a log is also produced and can be viewed on the same page under the 'Process Log' tab. A CSV of the identified data and a log file is produced to the output directory.
+Any identified cryptocurrency addresses, transactions and extended public keys are immediately displayed in the 'Findings' table, a log is also produced and can be viewed in the same location under the 'Process log' tab. A CSV of all identified data, a CSV for each wallet and a log file are produced to the output directory.
 
 ##### Supported Wallets
 |Type                   |Wallet 	                 |Supported Operating Systems |Supported Browsers
@@ -38,27 +40,19 @@ Any identified cryptocurrency addresses and transactions are immediatly displaye
 |🧩 Browser Extension   |Trust Wallet		         |Windows         		      |Chrome
 |💻 Desktop             |Wasabi Wallet		         |Windows, Macintosh          |N/A
 
-
-#### Address Lookup
-Quick and simple address lookup with direct links to the most popular and powerful blockexplorers!
-
-<img src="docs/third_party_icons/blockchair.logo.onwhite.png" width=200>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<img src="docs/third_party_icons/etherscan-logo.png" width=200/>
-
-
 ## CLI Usage
 ### Using the CLI
 Wallet Sleuth can be operated via a command line interface (CLI). Below is an example command:
 
 ```
-wallet_sleuth_cli.py -p 'C:/Users/USER.PROFILE' -o 'A:/output/path' -os WIN --all_wallets
+python wallet_sleuth_cli.py -p 'C:/Users/USER.PROFILE' -o 'A:/output/path' -os WIN --all_wallets
 ```
 
 The `-os` flag is required and must be either `WIN` or `MAC`. Exactly one wallet flag must be specified — `--all_wallets`, `--browser_wallets`, or  `--desktop_wallets`.
 
-Run `wallet_sleuth_cli.py -h` for full usage information.
+Run `python wallet_sleuth_cli.py -h` for full usage information.
 
-## Limitations 🚩
-- Requires Python 3.8 or above.
-- To parse Transaction IDs from the Exodus and Guarda cache, the brotli extension is required.
+## Requirements & Limitations 🚩
+- Requires Python 3.10 or above.
+- Reading transaction IDs from the Exodus and Guarda cache needs the brotli package. It is not included within requirements.txt as it is not essential to run Wallet Sleuth.
 - Macintosh support is currently untested!
-

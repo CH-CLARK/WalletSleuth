@@ -1,0 +1,6 @@
+# Wallet Sleuth - Identify: release version
+#
+# Put the version on the line below, for example: 2027.01
+# Leave it blank for a source (unreleased) build; "Source Build" is then shown
+# in the window and About box.
+# Lines starting with # are ignored.

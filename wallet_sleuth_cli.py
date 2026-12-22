@@ -6,13 +6,34 @@ import datetime
 import random
 
 #wallet sleuth imports
-from wallet_sleuth import title
 from utils.user_config import configuration
 from utils.pyinstaller_utils import resource_path
 from utils.wallet_utils import normalize_type
 from model.load_wallets import load_wallet_functions
 from wallet_scripts.desktop_wallets.All_Desktop_Wallets import all_desktop_wallets
 from wallet_scripts.browser_wallets.All_Browser_Wallets import all_browser_wallets
+
+
+def read_version():
+    """The release version from version.txt (shared with WS Identify); 'Source Build' when blank."""
+    try:
+        with open(resource_path('version.txt'), encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#'):
+                    return line
+    except OSError:
+        pass
+    return 'Source Build'
+
+
+title = '''
+ ██     ██  █████  ██      ██      ███████ ████████     ███████ ██      ███████ ██    ██ ████████ ██   ██ 
+ ██     ██ ██   ██ ██      ██      ██         ██        ██      ██      ██      ██    ██    ██    ██   ██ 
+ ██  █  ██ ███████ ██      ██      █████      ██        ███████ ██      █████   ██    ██    ██    ███████ 
+ ██ ███ ██ ██   ██ ██      ██      ██         ██             ██ ██      ██      ██    ██    ██    ██   ██ 
+  ███ ███  ██   ██ ███████ ███████ ███████    ██        ███████ ███████ ███████  ██████     ██    ██   ██ 
+''' + f' {read_version()}\n'
 
 def main():
     print(title)

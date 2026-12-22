@@ -175,3 +175,5 @@ cython_debug/
 
 #WS Specific
 pyinstaller_command.txt
+# WS Identify window data (deleted on close, kept only after a crash)
+.webview_data/

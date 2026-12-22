@@ -1,171 +1,170 @@
-{% extends "base.html" %}
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/identify/style_identify.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/identify/output_tabs.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/jquery_css/jquery.dataTables.min.css') }}">
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Wallet Sleuth - Identify</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='identify.css') }}">
+</head>
+<body>
+<div class="app">
 
-{% block content %}
-    <div class="main-container">
-        <div class="two-column-layout">
+    <!-- top bar -->
+    <header class="bar">
+        <span class="brand">Wallet Sleuth - Identify</span>
+        <span class="version mono">{{ version or source_label }}</span>
+        <span class="spacer"></span>
+        <button type="button" class="icon-btn" id="themeBtn" title="Switch to light mode" aria-label="Switch to light mode"></button>
+        <button type="button" class="icon-btn" id="aboutBtn" title="About" aria-label="About" aria-haspopup="dialog" aria-expanded="false"></button>
+    </header>
 
-            <!-- left column -->
-            <div class="left-column">
-                <div class="box about-box">
-                    
-                    <!-- os selection -->
-                    <label for="radioFrame">Operating System:</label>
-                    <div id="radioFrame">
-                        <label>
-                            <input type="radio" name="choice" value="windows" {% if os_choice == 'windows' %}checked{% endif %}> Windows
-                        </label>
-                        <label>
-                            <input type="radio" name="choice" value="mac" {% if os_choice == 'mac' %}checked{% endif %}> Mac
-                        </label>
-                    </div>
-        
-                    <!-- source path -->
-                    <label for="directoryPath">Appdata Directory:</label>
-                    <input type="text" id="directoryPath" placeholder="C:\Users\**USERNAME**\AppData">
+    <div class="main">
 
-                    <!-- output path -->
-                    <label for="outputPath">Output Directory:</label>
-                    <input type="text" id="outputPath" placeholder="D:\Output\Path">
+        <!-- left: set up a scan -->
+        <aside class="setup">
+            <div class="scroll">
 
-                    <!-- wallet selection -->
-                    <div id="walletFrame">
-                        <table id="walletTable">
-                            <thead>
-                                <tr>
-                                    <th>Wallet Selection</th>
-                                    <th> </th>
-                                </tr>
-                            </thead>
-                            <tbody id="walletCheckboxes">
-                                {% for wallet_name, browsers in wallets|dictsort %}
-                                <tr>
-                                    <td>
-                                        <label>
-                                            {# emoji based on the wallet folder #}
-                                            {% set folder = wallets_folders.get(wallet_name, '') %}
-                                            {% if wallet_name.startswith('All') %}
-                                                ✅
-                                            {% elif 'browser_wallets' in folder %}
-                                                🧩
-                                            {% elif 'desktop_wallets' in folder %}
-                                                💻
-                                            {% else %}
-                                                ❓
-                                            {% endif %}
-                                            <input type="checkbox" name="wallet" value="{{wallet_name}}">
-                                            {{wallet_name | replace('-browser_wallets', '') | replace('-desktop_wallets', '')|replace('D0T', '.')}}
-                                        </label>
-                                    </td>
-                                    <td>
-                                        {% if browsers %}
-                                            {% for browser in browsers %}
-                                            <label style="margin-right: 10px;">
-                                                <input
-                                                    type="checkbox"
-                                                    name="{{ wallet_name|replace(' ', '_') }}_browser"
-                                                    value="{{ browser }}"
-                                                >
-                                                {{ browser }}
-                                            </label>
-                                            {% endfor %}
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                <section>
+                    <div class="label">Source</div>
+                    <div class="seg" id="modeSeg" role="radiogroup" aria-label="Source">
+                        <button type="button" role="radio" data-mode="live" aria-checked="true">This computer</button>
+                        <button type="button" role="radio" data-mode="image" aria-checked="false">Image or folder</button>
                     </div>
 
-                    
-                    <!-- run button -->
-                    <button id="runButton">Run</button>
+                    <div id="imagePick" hidden>
+                        <div class="path-row">
+                            <input type="text" id="imagePath" class="mono" placeholder="E:\  or  E:\Users\name" spellcheck="false">
+                            <button type="button" class="btn" id="imageBrowse">Browse</button>
+                        </div>
+                        <div class="hint">A mounted image, a Users folder or one user's folder.</div>
+                    </div>
 
-                    <!-- this will probably be the wallet search and hardware wallet identifier funcationality if/when i get round to adding that back! -->
-                    <!-- <div id="two-buttons-container">
-                        <button id="buttonOne">Button One</button>
-                        <button id="buttonTwo">Button Two</button>
-                    </div> -->
+                    <div id="profileBox" class="profile" hidden></div>
+                    <div class="err" id="sourceErr"></div>
+                </section>
 
-                    <div id="loading-bar"></div>
-                </div>
+                <section>
+                    <div class="label">Output folder</div>
+                    <div class="path-row">
+                        <input type="text" id="outputPath" class="mono" placeholder="F:\Cases\0423" spellcheck="false">
+                        <button type="button" class="btn" id="outputBrowse">Browse</button>
+                    </div>
+                    <div class="hint">Each scan gets its own timestamped folder inside this one. The C: drive isn't allowed.</div>
+                    <div class="err" id="outputErr"></div>
+                </section>
+
+                <section>
+                    <div class="label-row">
+                        <span class="label">Wallets</span>
+                        <span class="count" id="selCount">0 selected</span>
+                    </div>
+                    <div class="filters">
+                        <div class="seg small" id="kindSeg">
+                            <button type="button" data-kind="all" aria-pressed="true">All</button>
+                            <button type="button" data-kind="desktop" aria-pressed="false">Desktop</button>
+                            <button type="button" data-kind="browser" aria-pressed="false">Extension</button>
+                        </div>
+                        <button type="button" class="link" id="selectShown">Select all</button>
+                        <button type="button" class="link" id="clearAll">Clear</button>
+                    </div>
+                    <input type="text" id="walletSearch" placeholder="Find a wallet" spellcheck="false">
+                    <div class="wallets" id="walletList"></div>
+                    <div class="err" id="walletErr"></div>
+                </section>
+
             </div>
 
-            <!-- right column output & log -->
-            <div class="box right-box">
-                <div class="tabs">
-                    <h3 id="tablist-1"></h3>
-                    <div role="tablist"
-                         aria-labelledby="tablist-1"
-                         class="automatic">
-                        <button id="tab-1"
-                                type="button"
-                                role="tab"
-                                aria-selected="false"
-                                aria-controls="tabpanel-1"
-                                tabindex="-1">
-                            <span class="focus">
-                                Output
-                            </span>
-                        </button>
-                        <button id="tab-2"
-                                type="button"
-                                role="tab"
-                                aria-selected="false"
-                                aria-controls="tabpanel-2"
-                                tabindex="-1">
-                            <span class="focus">
-                                Process Log
-                            </span>
-                        </button>
-                    </div>
+            <div class="run">
+                <button type="button" class="primary" id="runBtn">Run scan</button>
+            </div>
+        </aside>
 
-                    <div id="tabpanel-1"
-                        role="tabpanel"
-                        tabindex="0"
-                        aria-labelledby="tab-1"
-                        class="is-hidden">
-                        <table id="outputTable" class="display">
-                            <thead>
-                                <tr>
-                                    <th>Type</th>
-                                    <th>Currency</th>
-                                    <th>Address/Transaction</th>
-                                    <th>Wallet</th>
-                                    <th>Path</th>
-                                </tr>
-                            </thead>
-                        </table>
-                    </div>
+        <!-- right: progress and results -->
+        <section class="results">
+            <div class="status">
+                <span class="dot" id="statusDot"></span>
+                <span id="statusText">Ready</span>
+                <span class="spacer"></span>
+                <button type="button" class="link" id="openOutput" hidden>Open output folder</button>
+                <!-- Case export button: commented out for now. Uncomment to bring it back.
+                <button type="button" class="btn small" id="exportBtn" hidden>Create case export</button>
+                -->
+            </div>
+            <div id="tape"></div>
 
-                    <div id="tabpanel-2"
-                        role="tabpanel"
-                        tabindex="0"
-                        aria-labelledby="tab-2"
-                        class="is-hidden">
+            <div class="stats" id="stats"></div>
 
-                    <textarea id="process-log-textarea"
-                             placeholder="Wallet Sleuth log contents will appear here..."
-                             style="font-size: 16px;"
-                             readonly></textarea>
-                    </div>
+            <div class="toolbar">
+                <div class="seg small" id="tabSeg" role="tablist">
+                    <button type="button" role="tab" data-tab="findings" aria-selected="true">Findings</button>
+                    <button type="button" role="tab" data-tab="log" aria-selected="false">Process log</button>
                 </div>
+                <div class="seg small" id="typeSeg"></div>
+                <span class="spacer"></span>
+                <input type="text" id="resultSearch" placeholder="Search findings" spellcheck="false">
+            </div>
+
+            <div class="panel" id="panel"></div>
+            <div class="toast" id="toast" role="status"></div>
+        </section>
+
+    </div>
+</div>
+
+<!-- Case export dialog: commented out for now. Uncomment to bring it back.
+<div class="modal" id="exportModal" hidden>
+    <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+        <div class="dialog-head">
+            <span class="dialog-title" id="exportTitle">Create case export</span>
+            <button type="button" class="icon-btn" id="exportClose" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div id="exportForm">
+            <p class="dialog-text">Writes one JSON file describing this scan and its findings. All fields are optional.</p>
+            <div class="field-grid">
+                <label>Case reference<input type="text" id="exCase" spellcheck="false" autocomplete="off"></label>
+                <label>Exhibit reference<input type="text" id="exExhibit" spellcheck="false" autocomplete="off"></label>
+                <label class="full">Examiner<input type="text" id="exExaminer" spellcheck="false" autocomplete="off"></label>
+                <label class="full">Notes<textarea id="exNotes" rows="3" spellcheck="false"></textarea></label>
+            </div>
+            <div class="err" id="exportErr"></div>
+            <div class="dialog-actions">
+                <button type="button" class="btn" id="exportCancel">Cancel</button>
+                <button type="button" class="btn go" id="exportGo">Create export</button>
+            </div>
+        </div>
+        <div id="exportDone" hidden>
+            <p class="dialog-text">Export written. Record the SHA-256 in your notes; it is also saved beside the file.</p>
+            <dl class="export-result">
+                <dt>File</dt><dd class="mono" id="exPath"></dd>
+                <dt>SHA-256</dt><dd class="mono" id="exHash"></dd>
+                <dt>Findings</dt><dd id="exCount"></dd>
+            </dl>
+            <div class="dialog-actions">
+                <button type="button" class="btn go" id="exportOk">Done</button>
             </div>
         </div>
     </div>
+</div>
+-->
 
-    <script src="{{ url_for('static', filename='js/jquery_js/jquery-3.7.0.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/jquery_js/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/jquery_js/jquery.dataTables.colResize.js') }}"></script>
+<!-- about dialog -->
+<div class="modal" id="about" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+        <div class="dialog-head">
+            <span class="brand" id="aboutTitle">Wallet Sleuth - Identify</span>
+            <button type="button" class="icon-btn" id="aboutClose" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="dialog-version mono">{% if version %}Version {{ version }}{% else %}Source Build - not a packaged release{% endif %}</div>
+        <p class="dialog-text">Cryptocurrency discovery and triage. Quickly identify addresses, transactions and extended public keys from popular wallet applications.</p>
+        <div class="links">
+            <button type="button" class="link-row" id="openCards"><b>Wallet cards</b><span>Supported wallets, browsers and extension IDs</span></button>
+            <a class="link-row" href="https://github.com/CH-CLARK/WalletSleuth" target="_blank" rel="noopener noreferrer"><b>GitHub</b><span>github.com/CH-CLARK/WalletSleuth</span></a>
+            <div class="link-row off"><b>Website</b><span>Coming soon</span></div>
+        </div>
+        <p class="credit">Icons: Designed by <a href="https://www.freepik.com" target="_blank" rel="noopener noreferrer">Freepik</a></p>
+    </div>
+</div>
 
-    <script src="{{ url_for('static', filename='js/identify/table_links.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/identify/output_tabs.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/identify/wallet_selection.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/identify/config_js/os_selection.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/identify/config_js/directory_path.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/identify/config_js/output_path.js') }}"></script>
-{% endblock %}
+<script src="{{ url_for('static', filename='link_guard.js') }}"></script>
+<script src="{{ url_for('static', filename='identify.js') }}"></script>
+</body>
+</html>
