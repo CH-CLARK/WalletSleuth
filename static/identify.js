@@ -319,10 +319,13 @@
         });
     }
 
+    // the computer the tool is running on, not the source being scanned
+    const onMac = () => !!st.live && st.live.os === 'mac';
+
     // the backend checks this too; this just answers sooner
     function checkOutput(path) {
         if (!path) return 'Choose where the results go.';
-        if (/^c:/i.test(path)) return 'Results can\'t be written to the C: drive. Choose an external or separate drive.';
+        if (onMac()) return path.startsWith('/') ? null : 'Use a full path, like /Volumes/USB/Cases/0423.';
         if (!/^([a-z]:[\\/]|\\\\)/i.test(path)) return 'Use a full path, like F:\\Cases\\0423.';
         return null;
     }
@@ -355,7 +358,20 @@
         const browsers = {};
         keys.forEach((k) => (browsers[k] = st.sel[k]));
 
-        const res = await post('/api/run', { mode: st.mode, profile: st.profile.path, os: st.profile.os, output, wallets: keys, browsers });
+        const request = { mode: st.mode, profile: st.profile.path, os: st.profile.os, output, wallets: keys, browsers };
+        let res = await post('/api/run', request);
+        if (res.system_drive) {
+            const go = await window.wsGuard.confirm({
+                title: onMac() ? 'Save results to the startup disk?' : 'Save results to the C: drive?',
+                body: [['This folder is on ' + (onMac() ? 'this Mac\'s startup disk' : 'this computer\'s system drive') +
+                        '. On a machine under examination, writing here can permanently overwrite deleted data. ' +
+                        'Use an external drive if you can.']],
+                ok: 'Save here anyway',
+                cancel: 'Choose another folder',
+            });
+            if (!go) { $('outputPath').focus(); return; }
+            res = await post('/api/run', { ...request, system_drive_ok: true });
+        }
         if (!res.ok) { $('outputErr').textContent = res.message; return; }
 
         st.output = res.output;
@@ -628,6 +644,10 @@
     fetch('/api/setup').then((r) => r.json()).then((data) => {
         st.wallets = data.wallets;
         st.live = data.live;
+        if (onMac()) {
+            $('outputPath').placeholder = '/Volumes/USB/Cases/0423';
+            $('outputHint').textContent = 'Each scan gets its own timestamped folder inside this one. An external drive is safest.';
+        }
         setMode('live');
         render();
     }).catch(() => setStatus('failed', 'Could not load the wallet list.'));

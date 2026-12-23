@@ -1,7 +1,8 @@
 // Warnings before actions that leave traces on the computer WS Identify runs on.
 //   - outside links: they open that computer's browser (history, may go online)
 //   - window.wsGuard.confirm(...): used by the page before the Windows folder picker
-//     and File Explorer, which record folders in that computer's registry
+//     and File Explorer, which record folders in that computer's registry, and
+//     before saving results to the system drive, which can overwrite deleted data
 (function () {
     'use strict';
 

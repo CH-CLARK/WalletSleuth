@@ -153,17 +153,26 @@ def read_log(output):
     return ''
 
 
+def on_system_drive(path):
+    """True if this folder is, or would be created, on C: or a Mac's startup disk."""
+    path = os.path.realpath(path)
+    if sys.platform == 'win32':
+        return os.path.splitdrive(path)[0].upper() in {'C:', os.environ.get('SystemDrive', 'C:').upper()}
+    # the folder may not exist yet, so check the nearest parent that does
+    while not os.path.exists(path) and os.path.dirname(path) != path:
+        path = os.path.dirname(path)
+    # macOS splits the startup disk into a system volume (/) and a data volume (/Users)
+    startup = {os.stat(p).st_dev for p in ('/', '/Users', '/System/Volumes/Data') if os.path.exists(p)}
+    return os.stat(path).st_dev in startup
+
+
 def output_problem(path):
     """Why results can't go to this folder, or None if they can."""
     if not path:
         return 'Choose where the results go.'
-    drive = os.path.splitdrive(path)[0]
-    if not drive or not os.path.isabs(path):
-        return 'Use a full path, like F:\\Cases\\0423.'
-    # never write to the system drive: on a live machine that can overwrite deleted data
-    blocked = {'C:', os.environ.get('SystemDrive', 'C:').upper()}
-    if os.path.splitdrive(os.path.abspath(path))[0].upper() in blocked:
-        return "Results can't be written to the C: drive. Choose an external or separate drive."
+    windows = sys.platform == 'win32'
+    if not os.path.isabs(path) or (windows and not os.path.splitdrive(path)[0]):
+        return 'Use a full path, like ' + ('F:\\Cases\\0423.' if windows else '/Volumes/USB/Cases/0423.')
     return None
 
 
@@ -234,6 +243,9 @@ def api_run():
     problem = output_problem(output_root)
     if problem:
         return jsonify({'ok': False, 'message': problem})
+    # on a live machine, writing here can overwrite deleted data: the user has to accept that first
+    if on_system_drive(output_root) and data.get('system_drive_ok') is not True:
+        return jsonify({'ok': False, 'system_drive': True, 'message': 'Results were not saved to the system drive.'})
 
     # each run gets its own folder so earlier results are never overwritten
     stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')

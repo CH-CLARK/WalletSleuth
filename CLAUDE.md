@@ -48,11 +48,11 @@ python wallet_sleuth_cli.py -p <profile folder> -o <output folder> -os WIN --all
 
 ## Forensic rules (do not break)
 
-**Never write output to the system drive (C:).**
-`output_problem()` enforces this. Each scan gets its own `WS_Identify_<YYYYMMDD_HHMMSS>` folder, so earlier results are never overwritten.
+**Warn before writing output to the system drive (C:, or the startup disk on a Mac).**
+It can overwrite deleted data on a live machine. `on_system_drive()` checks for this, and `/api/run` refuses until the user accepts the warning. The warning shows for every scan. Each scan gets its own `WS_Identify_<YYYYMMDD_HHMMSS>` folder, so earlier results are never overwritten.
 
 **Write nothing to the examined user's profile.**
-WebView2's data goes to `<tool folder>/.webview_data/run_<pid>` and is deleted when the window closes. Folders left by crashed runs are removed at the next start.
+The one exception is an output folder the user picks there after accepting the warning above. WebView2's data goes to `<tool folder>/.webview_data/run_<pid>` and is deleted when the window closes. Folders left by crashed runs are removed at the next start.
 
 **Stay offline.**
 `WEBVIEW_OFFLINE_ARGS` turns off WebView2's calls to Microsoft and sends any other outside request to a dead proxy. Don't add anything that fetches from the internet. Fonts and icons are stored locally.
